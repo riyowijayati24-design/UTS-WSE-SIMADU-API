@@ -1,0 +1,197 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SIMADU API",
+    "version": "1.0.0",
+    "description": "Sistem Layanan Informasi dan Pengaduan Mahasiswa (SIMADU API) - UTS Web Service Engineering"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local Development Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Pengaduan": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "example": 1 },
+          "mahasiswaId": { "type": "string", "example": "MHS001" },
+          "judul": { "type": "string", "example": "AC Ruang Kuliah 302 Tidak Dingin" },
+          "kategori": { "type": "string", "enum": ["Fasilitas", "Akademik", "TI"], "example": "Fasilitas" },
+          "deskripsi": { "type": "string", "example": "AC di ruang 302 mengeluarkan angin panas sejak pagi." },
+          "status": { "type": "string", "enum": ["diajukan", "diproses", "selesai"], "example": "diajukan" },
+          "createdAt": { "type": "string", "format": "date-time", "example": "2026-11-19T08:00:00.000Z" }
+        }
+      },
+      "PengaduanInput": {
+        "type": "object",
+        "required": ["judul", "kategori", "deskripsi"],
+        "properties": {
+          "judul": { "type": "string", "example": "Proyektor Ruang 201 Buram" },
+          "kategori": { "type": "string", "enum": ["Fasilitas", "Akademik", "TI"], "example": "Fasilitas" },
+          "deskripsi": { "type": "string", "example": "Layar proyektor redup dan berbayang saat perkuliahan." }
+        }
+      },
+      "StatusInput": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "enum": ["diajukan", "diproses", "selesai"], "example": "diproses" }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string", "example": "Pesan kesalahan." }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Autentikasi"],
+        "summary": "Login pengguna (Mahasiswa / Admin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "username": { "type": "string", "example": "mhs1" },
+                  "password": { "type": "string", "example": "mhs123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil dan mengembalikan Bearer Token (JWT)" },
+          "400": { "description": "Input tidak valid", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } },
+          "401": { "description": "Username atau password salah", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+        }
+      }
+    },
+    "/api/pengaduan": {
+      "get": {
+        "tags": ["Pengaduan"],
+        "summary": "Mengambil daftar pengaduan sesuai hak akses",
+        "description": "Mahasiswa hanya melihat pengaduan miliknya sendiri; Admin melihat seluruh pengaduan.",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Daftar pengaduan berhasil diambil" },
+          "401": { "description": "Token tidak ada atau tidak valid" }
+        }
+      },
+      "post": {
+        "tags": ["Pengaduan"],
+        "summary": "Membuat pengaduan baru (Khusus Mahasiswa)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PengaduanInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Pengaduan berhasil dibuat" },
+          "400": { "description": "Validasi input gagal / field tidak diperbolehkan" },
+          "401": { "description": "Token tidak valid" },
+          "403": { "description": "Ditolak (bukan Mahasiswa)" }
+        }
+      }
+    },
+    "/api/pengaduan/{id}": {
+      "get": {
+        "tags": ["Pengaduan"],
+        "summary": "Mengambil detail pengaduan berdasarkan ID",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Detail pengaduan berhasil diambil" },
+          "401": { "description": "Token tidak valid" },
+          "403": { "description": "Mahasiswa mencoba mengakses pengaduan milik orang lain" },
+          "404": { "description": "Pengaduan tidak ditemukan" }
+        }
+      },
+      "put": {
+        "tags": ["Pengaduan"],
+        "summary": "Mengubah judul, kategori, dan deskripsi pengaduan (Khusus Mahasiswa pemilik saat status diajukan)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PengaduanInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Pengaduan berhasil diperbarui" },
+          "400": { "description": "Input tidak valid" },
+          "401": { "description": "Token tidak valid" },
+          "403": { "description": "Bukan pemilik atau status sudah bukan diajukan" },
+          "404": { "description": "Pengaduan tidak ditemukan" }
+        }
+      },
+      "delete": {
+        "tags": ["Pengaduan"],
+        "summary": "Menghapus pengaduan (Khusus Mahasiswa pemilik saat status diajukan)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Pengaduan berhasil dihapus" },
+          "401": { "description": "Token tidak valid" },
+          "403": { "description": "Bukan pemilik atau status sudah bukan diajukan" },
+          "404": { "description": "Pengaduan tidak ditemukan" }
+        }
+      }
+    },
+    "/api/pengaduan/{id}/status": {
+      "patch": {
+        "tags": ["Pengaduan"],
+        "summary": "Memperbarui status penanganan pengaduan (Khusus Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StatusInput" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Status pengaduan berhasil diperbarui" },
+          "400": { "description": "Status tidak valid" },
+          "401": { "description": "Token tidak valid" },
+          "403": { "description": "Ditolak (bukan Admin)" },
+          "404": { "description": "Pengaduan tidak ditemukan" }
+        }
+      }
+    }
+  }
+}

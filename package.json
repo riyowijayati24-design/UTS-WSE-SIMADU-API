@@ -1,0 +1,22 @@
+{
+  "name": "simadu-api",
+  "version": "1.0.0",
+  "description": "Sistem Layanan Informasi dan Pengaduan Mahasiswa (SIMADU API) - UTS WSE",
+  "main": "src/server.cjs",
+  "scripts": {
+    "start": "node src/server.cjs",
+    "dev": "node --watch src/server.cjs",
+    "test": "node tests/run-tests.cjs"
+  },
+  "keywords": [],
+  "author": "Riyo Wijaya",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
